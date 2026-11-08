@@ -47,12 +47,14 @@
 - `bevy_kit_debug` is the single implementation for diagnostics env parsing,
   frame/entity diagnostic plugin install, `DebugInputGate`, and hidden FPS
   overlay state. Do not copy those helpers back into a game repo.
-- Default tests must not enable `render-diagnostics` (it pulls `bevy_render`).
-  Do not add `bevy-inspector-egui`, `bevy_egui`, or `bevy_mod_debugdump` as
-  crate dependencies.
-- Core debug behavior stays off unless a caller opts in: env `off`/`0`/`false`
-  skips diagnostic plugins; FPS overlay install stays behind consumer
-  `debug_assertions`.
+- Default tests do not enable `render-diagnostics` (it pulls `bevy_render`).
+  After changing that feature path, also run clippy/tests with
+  `--features render-diagnostics`. Do not add `bevy-inspector-egui`,
+  `bevy_egui`, or `bevy_mod_debugdump` as crate dependencies.
+- `KitDiagnosticsPlugin` is not gated on `debug_assertions`. `from_env`
+  enables plugins unless the env value is `off`/`0`/`false`, in debug and
+  release. Do not document release as automatically off. FPS overlay install
+  stays a consumer `#[cfg(debug_assertions)]` responsibility.
 - A fix in this crate is not a consumer upgrade. Document replacement points
   and pin SHAs; do not modify product repositories from kit work.
 - Do not extract i18n, gameplay tick/economy/sync, or a pattern seen in only

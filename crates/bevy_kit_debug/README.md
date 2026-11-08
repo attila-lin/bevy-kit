@@ -36,20 +36,42 @@ optional in each app so default and test builds stay small.
 - `diagnostics_disabled`: trimmed `off`, `0`, or `false` means off. Unset,
   empty, and any other value mean on. Case-sensitive (`OFF` stays on).
 - `KitDiagnosticsPlugin`: when enabled, adds `FrameTimeDiagnosticsPlugin` and
-  `EntityCountDiagnosticsPlugin` if they are not already present. It does not
+  `EntityCountDiagnosticsPlugin` if they are not already present. Construct
+  with `from_env` or `enabled`; `is_enabled` reports that choice. It does not
   add `RenderDiagnosticsPlugin` unless the optional `render-diagnostics`
-  feature is enabled (that path is not compiled in default tests).
+  feature is enabled. That path is compiled and tested with
+  `--features render-diagnostics`; default tests do not enable it.
 - `DebugInputGate`: missing resource allows input; `blocked` denies it.
   `block_while_open_or_just_closed(open, was_open)` keeps the close frame
-  blocked so the toggle key is not also gameplay.
+  blocked so the toggle key is not also gameplay. `input_allowed` is the
+  pure helper; `input_unblocked` is the Bevy run condition.
 - `HiddenFpsOverlay`: starts with overlay and graph off; `toggle()` keeps them
-  in sync. Plugin install stays in the consumer because `FpsOverlayPlugin`
-  needs `bevy_dev_tools` (UI). Call this type so that start-hidden / sync
-  behavior is not reimplemented.
+  in sync; `apply_to` writes both flags. Plugin install stays in the consumer
+  because `FpsOverlayPlugin` needs `bevy_dev_tools` (UI). Call this type so
+  that start-hidden / sync behavior is not reimplemented.
 
-Release builds should keep FPS overlay behind `debug_assertions`. Diagnostics
-plugins are skipped when the env value is off. Inspector, schedule dump, and
-chrome trace stay optional consumer features and default off.
+### Release profile is not an automatic off switch
+
+`KitDiagnosticsPlugin` has no `cfg(debug_assertions)` check. This matches
+ride-ready: `from_env` with an unset env adds frame/entity diagnostics in
+debug **and** release. cyber always installs those two plugins and only uses
+the env for a local JSON sampler.
+
+Do not claim a release build turns diagnostics off by itself.
+
+| Behavior | Guaranteed here? | How to get it / how to verify |
+| --- | --- | --- |
+| Env `off` / `0` / `false` (trimmed) skips plugins via `from_env` | yes | `diagnostics_env_off_values`; example with `BEVY_KIT_DIAGNOSTICS=off` |
+| Unset / empty / `OFF` / `on` leaves plugins on | yes | same test; example with unset env |
+| Frame/entity plugins off automatically in release | **no** | Consumer `#[cfg(debug_assertions)] app.add_plugins(KitDiagnosticsPlugin::from_env("FOO_DIAGNOSTICS"));` or `KitDiagnosticsPlugin::enabled(cfg!(debug_assertions) && !diagnostics_disabled(std::env::var("FOO_DIAGNOSTICS").ok().as_deref()))` or launch with `FOO_DIAGNOSTICS=off` |
+| `RenderDiagnosticsPlugin` | only with feature `render-diagnostics` **and** the plugin enabled | `cargo test -p bevy_kit_debug --features render-diagnostics` |
+| FPS overlay absent in release | **no** (this crate does not install it) | Consumer must wrap `FpsOverlayPlugin` in `#[cfg(debug_assertions)]`, as cyber `ui_debug.rs` and ride-ready `install_fps_overlay` already do |
+| Inspector / schedule dump / chrome trace | not in this crate | keep them as optional consumer features that default off |
+
+ride-ready and cyber currently install frame/entity diagnostics in release.
+Migrating them to `from_env` (ride-ready) or `enabled(true)` (cyber, if they
+keep always-on plugins) preserves that. New consumers that want release-off
+must use one of the consumer-side options above.
 
 ## Pin a revision
 
@@ -135,9 +157,15 @@ Files: `prototypes/bevy-render/src/runtime_diagnostics.rs`,
 ### g00 and relic-seeker (new consumers)
 
 Add `KitDiagnosticsPlugin::from_env` with a project-prefixed `*_DIAGNOSTICS`
-variable, install `FpsOverlayPlugin` under `debug_assertions` using
+variable. That call also enables diagnostics in release unless the env is off;
+wrap it in `#[cfg(debug_assertions)]` or use `enabled(cfg!(debug_assertions)
+&& !diagnostics_disabled(...))` if the release binary should not start them.
+Install `FpsOverlayPlugin` under `debug_assertions` using
 `HiddenFpsOverlay::hidden()`, and use `DebugInputGate` if an inspector feature
 is added later. Do not copy `runtime_diagnostics.rs` or `debug_tools.rs`.
+Enable crate feature `render-diagnostics` only if the game should add
+`RenderDiagnosticsPlugin` whenever the main diagnostics plugin is enabled
+(ride-ready today; not cyber).
 
 g00 readable tree pins Bevy `0.20.0`; this crate targets `0.20.1`. Confirm
 that pin before depending on the kit.
@@ -157,6 +185,8 @@ GPU or overlay visual check.
 
 ```sh
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug --features render-diagnostics
+CARGO_BUILD_JOBS=2 cargo clippy -p bevy_kit_debug --all-targets --features render-diagnostics -- -D warnings
 ```
 
 ## Fix propagation

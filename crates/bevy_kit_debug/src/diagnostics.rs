@@ -20,6 +20,13 @@ pub fn diagnostics_disabled(value: Option<&str>) -> bool {
 ///
 /// Construct with [`KitDiagnosticsPlugin::from_env`] in a product binary, or
 /// [`KitDiagnosticsPlugin::enabled`] in tests that must not touch process env.
+///
+/// This plugin has no `debug_assertions` gate. `from_env` adds the plugins in
+/// debug and release whenever the env value is unset or not a disable token
+/// (`off` / `0` / `false`). Release does not turn them off automatically.
+/// To keep them out of a release binary, the consumer must not add the plugin
+/// in release, call [`KitDiagnosticsPlugin::enabled`] with `false`, or set the
+/// env to a disable token at runtime.
 pub struct KitDiagnosticsPlugin {
     enabled: bool,
 }
@@ -110,5 +117,25 @@ mod tests {
             .add_plugins(KitDiagnosticsPlugin::enabled(true));
         assert!(app.is_plugin_added::<FrameTimeDiagnosticsPlugin>());
         assert!(app.is_plugin_added::<EntityCountDiagnosticsPlugin>());
+    }
+
+    #[cfg(feature = "render-diagnostics")]
+    #[test]
+    fn enabled_plugin_adds_render_diagnostics() {
+        use bevy::render::diagnostic::RenderDiagnosticsPlugin;
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(KitDiagnosticsPlugin::enabled(true));
+        assert!(app.is_plugin_added::<RenderDiagnosticsPlugin>());
+    }
+
+    #[cfg(feature = "render-diagnostics")]
+    #[test]
+    fn disabled_plugin_does_not_add_render_diagnostics() {
+        use bevy::render::diagnostic::RenderDiagnosticsPlugin;
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(KitDiagnosticsPlugin::enabled(false));
+        assert!(!app.is_plugin_added::<RenderDiagnosticsPlugin>());
     }
 }

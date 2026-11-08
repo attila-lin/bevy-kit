@@ -4,10 +4,11 @@
 //! depend on it and pin a git revision. A fix here does not reach a product
 //! until that product bumps its pin and ships the upgrade.
 //!
-//! Core debug tools stay off in release by default:
-//! - frame/entity diagnostics are skipped when the project env value is off
-//! - FPS overlay install remains `debug_assertions` in each consumer
-//! - inspector / schedule dump / chrome trace stay optional consumer features
+//! Frame/entity diagnostics are not gated on `debug_assertions`. They are
+//! skipped only when the project env value is a disable token, including in
+//! release. FPS overlay is not installed here; consumers should keep
+//! `FpsOverlayPlugin` behind `#[cfg(debug_assertions)]`. Inspector, schedule
+//! dump, and chrome trace stay optional consumer features.
 //!
 //! The crate does not depend on `bevy-inspector-egui`, `bevy_egui`, or
 //! `bevy_mod_debugdump`. Those versions are documented for consumers that
