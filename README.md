@@ -19,8 +19,8 @@ does not ship a second 2D lighting backend.
 
 ## Example: lit pixel room
 
-Independent spike used to verify that native lights can illuminate ground,
-walls, and pixel-art planes:
+Independent example that assembles a native-PBR lighting setup you can compile
+and run locally:
 
 - orthographic `Camera3d`
 - ground and a back wall (`Mesh3d` + `StandardMaterial`, `unlit: false`)
@@ -28,6 +28,9 @@ walls, and pixel-art planes:
 - a handheld `PointLight` parented to the player
 - two wall torches
 - room hierarchy spawned with native `bsn!`
+
+It is not a visual QA pass. On-screen look has not been checked in the
+headless environment that produced this crate.
 
 Low-resolution offscreen render targets and nearest upscale are **deferred**.
 Asset sizes such as 640x360 or a 96px character are texture dimensions, not a
@@ -54,13 +57,22 @@ CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 \
 
 The consumer still needs Bevy's `3d` profile so `Camera3d`, `StandardMaterial`,
 and `PointLight` exist. If the app currently uses
-`default-features = false` with only `2d` / `ui` / `default_font`, add `3d`:
+`default-features = false` with only `2d` / `ui` / `default_font`, add `3d`.
+
+`main` currently has only the bootstrap README created with the repository.
+A git dependency with no `rev` resolves to `main` and is **not** a usable
+checkout of this crate. Pin an implementation commit. The first commit that
+contains the lighting crate is:
 
 ```toml
 bevy = { version = "0.20.1", default-features = false, features = ["2d", "3d", "ui"] }
 
-bevy_kit_lighting = { git = "https://github.com/attila-lin/bevy-kit", package = "bevy_kit_lighting" }
+bevy_kit_lighting = { git = "https://github.com/attila-lin/bevy-kit", rev = "f5f9b71d349bd23faccffc5d67356b318325b1d1", package = "bevy_kit_lighting" }
 ```
+
+That SHA lives on draft pull request #2 (`feat/lighting-hd2d-room`); it has not
+been merged to `main`. After review and QA, replace `rev` with the specific
+SHA that passed QA instead of a branch name or an unpinned git URL.
 
 `2d` already includes `scene` (`bevy_scene` / `bsn!`) and `png`. Adding `3d`
 pulls in `bevy_pbr`, `bevy_light`, `bevy_post_process`, and `tonemapping_luts`.
@@ -82,6 +94,21 @@ Suggested integration:
 5. Leave `shadow_maps_enabled` off unless you are ready to budget one or two
    shadow-casting lights. `PointLight` shadows use a cubemap.
 
+### Light lifecycle
+
+- While `LightEmitter` is present, the plugin inserts a missing `PointLight`
+  or overwrites the synced fields (`color`, `intensity`, `range`,
+  `shadow_maps_enabled`).
+- Removing `LightFlicker` restores the emitter base intensity on the next
+  update.
+- Removing `LightEmitter` does **not** remove `PointLight`. The kit does not
+  claim ownership of native lights and will not delete one that may have been
+  authored separately on the same entity.
+- To turn a light off or leave a scene, despawn the light entity or the scene
+  root. In Bevy 0.20.1, `World::despawn` / `EntityCommands::despawn` also
+  recursively despawn `Children`. Alternatively, remove both `LightEmitter`
+  and `PointLight` yourself.
+
 Example gist:
 
 ```rust
@@ -92,13 +119,11 @@ commands.spawn_scene(bsn! {
         intensity: 320_000.0,
         range: 7.5,
         shadow_maps_enabled: false,
-        ..default()
     }
     LightFlicker {
         amplitude: 0.08,
         frequency: 4.0,
         seed: 3,
-        ..default()
     }
 });
 ```
@@ -115,8 +140,9 @@ Library tests do not need a GPU:
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting
 ```
 
-Not verified in the initial headless pass: on-screen look, Steam Deck
-performance, and low-resolution offscreen upscale (deferred).
+Not verified: on-screen look, Steam Deck performance, and low-resolution
+offscreen upscale (deferred). Compiling or running the example is not visual
+QA.
 
 ## License
 

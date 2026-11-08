@@ -3,6 +3,9 @@ use bevy::prelude::*;
 use crate::{LightEmitter, LightFlicker, flicker::flickered_intensity};
 
 /// Registers the systems that keep native [`PointLight`]s in sync with kit configs.
+///
+/// This plugin only writes `PointLight` while [`LightEmitter`] is present. It
+/// never removes `PointLight` when the emitter is removed.
 pub struct LightingKitPlugin;
 
 impl Plugin for LightingKitPlugin {
@@ -136,5 +139,93 @@ mod tests {
         let left_intensity = app.world().get::<PointLight>(left).unwrap().intensity;
         let right_intensity = app.world().get::<PointLight>(right).unwrap().intensity;
         assert!((left_intensity - right_intensity).abs() < 1e-3);
+    }
+
+    #[test]
+    fn removing_flicker_restores_base_intensity() {
+        let mut app = app_with_plugin();
+        let flicker = LightFlicker {
+            amplitude: 0.35,
+            frequency: 6.0,
+            seed: 21,
+        };
+        let emitter = LightEmitter {
+            intensity: 50_000.0,
+            ..default()
+        };
+        let entity = app
+            .world_mut()
+            .spawn((emitter.clone(), flicker.clone()))
+            .id();
+
+        app.update();
+        let elapsed = app.world().resource::<Time>().elapsed_secs();
+        let flickered = flickered_intensity(elapsed, &emitter, Some(&flicker));
+        assert!(
+            (flickered - emitter.intensity).abs() > 1.0,
+            "precondition: flicker must change intensity so restore is observable"
+        );
+        assert!(
+            (app.world().get::<PointLight>(entity).unwrap().intensity - flickered).abs() < 1e-3
+        );
+
+        app.world_mut().entity_mut(entity).remove::<LightFlicker>();
+        app.update();
+
+        let restored = app.world().get::<PointLight>(entity).unwrap().intensity;
+        assert!((restored - emitter.intensity).abs() < 1e-3);
+    }
+
+    #[test]
+    fn despawn_parent_cleans_up_child_emitter_light() {
+        let mut app = app_with_plugin();
+        let parent = app.world_mut().spawn_empty().id();
+        let child = app
+            .world_mut()
+            .spawn((
+                LightEmitter {
+                    intensity: 8_000.0,
+                    ..default()
+                },
+                ChildOf(parent),
+            ))
+            .id();
+
+        app.update();
+        assert!(app.world().get::<PointLight>(child).is_some());
+
+        assert!(app.world_mut().despawn(parent));
+        assert!(app.world().get_entity(parent).is_err());
+        assert!(app.world().get_entity(child).is_err());
+    }
+
+    #[test]
+    fn removing_emitter_leaves_existing_point_light() {
+        let mut app = app_with_plugin();
+        let entity = app
+            .world_mut()
+            .spawn(LightEmitter {
+                intensity: 12_000.0,
+                range: 4.0,
+                ..default()
+            })
+            .id();
+
+        app.update();
+        let before = app
+            .world()
+            .get::<PointLight>(entity)
+            .expect("emitter inserts PointLight")
+            .intensity;
+
+        app.world_mut().entity_mut(entity).remove::<LightEmitter>();
+        app.update();
+
+        let after = app
+            .world()
+            .get::<PointLight>(entity)
+            .expect("removing LightEmitter must not delete PointLight");
+        assert!((after.intensity - before).abs() < 1e-3);
+        assert!(app.world().get::<LightEmitter>(entity).is_none());
     }
 }

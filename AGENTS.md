@@ -16,6 +16,14 @@
   lighting backend "just in case".
 - `LightEmitter` is authoring data. `LightFlicker` must use the emitter base
   intensity; never accumulate on the live `PointLight` value.
+- Removing `LightFlicker` restores the emitter base intensity on the next
+  update. Removing `LightEmitter` does not remove `PointLight`. Do not add
+  ownership markers or automatic native-light cleanup.
+- Scene teardown uses Bevy 0.20 `despawn()`, which recursively despawns
+  `Children`.
+- Do not document an unpinned git dependency as usable. `main` may only have
+  the bootstrap README; pin a real implementation SHA, and after QA pin the
+  SHA that passed QA.
 - Visual glow (`emissive`, unlit flame meshes, particles) is not illumination.
 - Keep shadow-casting lights rare. `PointLight` shadow maps are cubemaps.
   The field name in Bevy 0.20.1 is `shadow_maps_enabled`.

@@ -4,6 +4,11 @@ use bevy::prelude::*;
 ///
 /// Keep this crate thin: visual glow (emissive materials, sprites, particles)
 /// is not illumination and does not belong here.
+///
+/// The kit does not own the native light. Removing [`LightEmitter`] leaves any
+/// existing [`PointLight`] in place so a separately authored light is not
+/// deleted by accident. Despawn the entity (or its hierarchy parent) to drop
+/// the light, or remove `PointLight` yourself after removing this component.
 #[derive(Component, Clone, Debug)]
 pub struct LightEmitter {
     /// Light color copied to [`PointLight::color`].

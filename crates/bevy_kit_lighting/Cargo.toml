@@ -24,3 +24,13 @@ example_3d = ["bevy/3d"]
 [[example]]
 name = "lit_pixel_room"
 required-features = ["example_3d"]
+
+[dev-dependencies]
+bevy = { workspace = true, features = [
+    "async_executor",
+    "bevy_asset",
+    "bevy_color",
+    "bevy_light",
+    "bevy_scene",
+    "std",
+] }
