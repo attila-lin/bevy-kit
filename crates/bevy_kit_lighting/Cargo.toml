@@ -1,0 +1,26 @@
+[package]
+name = "bevy_kit_lighting"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Thin native Bevy 0.20 PBR lighting helpers for HD-2D style scenes"
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = [
+    "async_executor",
+    "bevy_color",
+    "bevy_light",
+    "std",
+] }
+
+[features]
+default = []
+# Enables the full 3D renderer and BSN/scene stack used by examples.
+example_3d = ["bevy/3d"]
+
+[[example]]
+name = "lit_pixel_room"
+required-features = ["example_3d"]
