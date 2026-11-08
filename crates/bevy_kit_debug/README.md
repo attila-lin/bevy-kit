@@ -55,15 +55,16 @@ chrome trace stay optional consumer features and default off.
 
 `main` is still the bootstrap README only. Do not use an unpinned git URL.
 
-Lighting first landed at `f5f9b71d349bd23faccffc5d67356b318325b1d1`. This
-debug crate is on the same draft PR `#2` (`feat/lighting-hd2d-room`) in a
-later commit. Pin the commit that contains `crates/bevy_kit_debug`:
+Lighting first landed at `f5f9b71d349bd23faccffc5d67356b318325b1d1`. The
+first commit that contains this debug crate is:
 
 ```toml
-bevy_kit_debug = { git = "https://github.com/attila-lin/bevy-kit", rev = "REPLACE_WITH_DEBUG_COMMIT", package = "bevy_kit_debug" }
+bevy_kit_debug = { git = "https://github.com/attila-lin/bevy-kit", rev = "3b2765bf78613fdd097f2815885a8d75797656e7", package = "bevy_kit_debug" }
 ```
 
-After QA, replace `rev` with the SHA that passed QA.
+That SHA lives on draft pull request #2 (`feat/lighting-hd2d-room`); it has
+not been merged to `main`. After QA, replace `rev` with the SHA that passed
+QA instead of a branch name or an unpinned git URL.
 
 ## Consumer status
 
