@@ -1,0 +1,25 @@
+[package]
+name = "bevy_kit_debug"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Shared Bevy 0.20 debug diagnostics and input-gate helpers"
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = [
+    "async_executor",
+    "std",
+] }
+
+[features]
+default = []
+# Adds RenderDiagnosticsPlugin when frame/entity diagnostics are enabled.
+# ride-ready currently does this; cyber-xiuxian-factory does not (separate env).
+# Off by default: render diagnostics create encoders every frame.
+render-diagnostics = ["bevy/bevy_render"]
+
+[[example]]
+name = "debug_install"

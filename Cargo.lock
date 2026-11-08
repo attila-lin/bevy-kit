@@ -1166,6 +1166,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_kit_debug"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+]
+
+[[package]]
 name = "bevy_kit_lighting"
 version = "0.1.0"
 dependencies = [

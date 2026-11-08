@@ -42,3 +42,18 @@
   renderer, camera layout, or whether a title `Camera2d` should become the
   world camera.
 - Do not modify consumer product repositories from work in this kit.
+
+## Debug helpers
+- `bevy_kit_debug` is the single implementation for diagnostics env parsing,
+  frame/entity diagnostic plugin install, `DebugInputGate`, and hidden FPS
+  overlay state. Do not copy those helpers back into a game repo.
+- Default tests must not enable `render-diagnostics` (it pulls `bevy_render`).
+  Do not add `bevy-inspector-egui`, `bevy_egui`, or `bevy_mod_debugdump` as
+  crate dependencies.
+- Core debug behavior stays off unless a caller opts in: env `off`/`0`/`false`
+  skips diagnostic plugins; FPS overlay install stays behind consumer
+  `debug_assertions`.
+- A fix in this crate is not a consumer upgrade. Document replacement points
+  and pin SHAs; do not modify product repositories from kit work.
+- Do not extract i18n, gameplay tick/economy/sync, or a pattern seen in only
+  one readable project.

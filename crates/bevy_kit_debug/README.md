@@ -1,0 +1,176 @@
+# bevy_kit_debug
+
+Single implementation of the shared Bevy 0.20.1 debug diagnostics switch,
+frame/entity diagnostic plugins, inspector input gate, and hidden FPS overlay
+state. Consumers depend on this crate and pin a git revision. Copying the
+helpers into a game repo creates a fork that will not receive later fixes.
+
+A fix in this crate is **not** a fix in a product. The product is updated only
+after it bumps `rev` and ships that upgrade. See [Fix propagation](#fix-propagation)
+and `docs/commonality.md`.
+
+## Why this crate
+
+Two readable consumers already implement the same idea:
+
+| Piece | cyber-xiuxian-factory (`8a117f6`) | ride-ready (`d496b1b`, added in `#108` / `250633a`) |
+| --- | --- | --- |
+| Frame + entity diagnostics | `prototypes/bevy-render/src/runtime_diagnostics.rs` | `crates/ride_ready_desktop/src/desktop/debug_tools.rs` |
+| Env off switch | `XIUXIAN_DIAGNOSTICS` equals `"off"` (sampler only) | `RIDE_READY_DIAGNOSTICS` is trimmed `off` / `0` / `false` (skips plugins) |
+| Render diagnostics | separate `XIUXIAN_RENDER_DIAGNOSTICS=on` | added whenever the main env is not off |
+| FPS overlay | `ui_debug.rs`, `debug_assertions`, starts hidden, scene key + slot dock | same plugin, `debug_assertions`, starts hidden, `F3` |
+| Input gate | `dev_inspector.rs` `InputGate(bool)` + `unblocked` | `DebugInputGate { blocked }` + `ride_input_allowed` |
+
+g00 (`b4619f5`) has no `FpsOverlay` / inspector install yet (handbook still
+lists issue `#167` as the adoption ticket). relic-seeker (`de21645`) has a BSN
+explore preview and no debug recipe. Those two should depend on this crate
+instead of copying either game.
+
+This crate does **not** vendor `bevy-inspector-egui`, `bevy_egui`,
+`bevy_mod_debugdump`, or `bevy/trace_chrome`. Both consumers already agree on
+optional features and versions (`0.38.0` / `0.43.1` / `0.17.0`); keep those
+optional in each app so default and test builds stay small.
+
+## Shared contract
+
+- `diagnostics_disabled`: trimmed `off`, `0`, or `false` means off. Unset,
+  empty, and any other value mean on. Case-sensitive (`OFF` stays on).
+- `KitDiagnosticsPlugin`: when enabled, adds `FrameTimeDiagnosticsPlugin` and
+  `EntityCountDiagnosticsPlugin` if they are not already present. It does not
+  add `RenderDiagnosticsPlugin` unless the optional `render-diagnostics`
+  feature is enabled (that path is not compiled in default tests).
+- `DebugInputGate`: missing resource allows input; `blocked` denies it.
+  `block_while_open_or_just_closed(open, was_open)` keeps the close frame
+  blocked so the toggle key is not also gameplay.
+- `HiddenFpsOverlay`: starts with overlay and graph off; `toggle()` keeps them
+  in sync. Plugin install stays in the consumer because `FpsOverlayPlugin`
+  needs `bevy_dev_tools` (UI). Call this type so that start-hidden / sync
+  behavior is not reimplemented.
+
+Release builds should keep FPS overlay behind `debug_assertions`. Diagnostics
+plugins are skipped when the env value is off. Inspector, schedule dump, and
+chrome trace stay optional consumer features and default off.
+
+## Pin a revision
+
+`main` is still the bootstrap README only. Do not use an unpinned git URL.
+
+Lighting first landed at `f5f9b71d349bd23faccffc5d67356b318325b1d1`. This
+debug crate is on the same draft PR `#2` (`feat/lighting-hd2d-room`) in a
+later commit. Pin the commit that contains `crates/bevy_kit_debug`:
+
+```toml
+bevy_kit_debug = { git = "https://github.com/attila-lin/bevy-kit", rev = "REPLACE_WITH_DEBUG_COMMIT", package = "bevy_kit_debug" }
+```
+
+After QA, replace `rev` with the SHA that passed QA.
+
+## Consumer status
+
+No product repository was modified in this work. Library present is not the
+same as a consumer upgrade.
+
+| Consumer | Status | Notes |
+| --- | --- | --- |
+| ride-ready | not upgraded | still uses local `debug_tools.rs` |
+| cyber-xiuxian-factory | not upgraded | still uses local diagnostics + `InputGate` |
+| g00 | not integrated | no local debug recipe yet; Bevy pin in the readable tree is `0.20.0` |
+| relic-seeker | not integrated | no local debug recipe |
+
+## Migration / replacement points
+
+### ride-ready (closest match)
+
+File: `crates/ride_ready_desktop/src/desktop/debug_tools.rs`.
+
+1. Add the git dep above to `crates/ride_ready_desktop`.
+2. Replace local `diagnostics_disabled` with `bevy_kit_debug::diagnostics_disabled`.
+   The accepted values are the same (`off` / `0` / `false` plus trim).
+3. Replace the `if !diagnostics_disabled(...) { app.add_plugins((FrameTime..., EntityCount..., Render...)) }`
+   block with `app.add_plugins(KitDiagnosticsPlugin::from_env("RIDE_READY_DIAGNOSTICS"))`.
+   To keep today's render-diagnostics behavior, enable feature
+   `render-diagnostics`. Default kit behavior does **not** add
+   `RenderDiagnosticsPlugin` (cyber treats that as an expensive opt-in).
+4. Replace local `DebugInputGate` and `ride_input_allowed` with
+   `bevy_kit_debug::{DebugInputGate, input_unblocked}`. Field name `blocked`
+   stays the same. Call sites of `ride_input_allowed` become `input_unblocked`.
+5. In `toggle_inspector`, replace `gate.blocked = open.open || was_open` with
+   `gate.block_while_open_or_just_closed(open.open, was_open)`.
+6. FPS: keep installing `FpsOverlayPlugin` under `debug_assertions`. Seed
+   `enabled` / `frame_time_graph_config.enabled` from `HiddenFpsOverlay::hidden()`
+   and use `HiddenFpsOverlay::toggle` + `apply_to` on `F3` so graph sync is
+   shared. Hotkey `F3` stays local.
+7. Delete the local `diagnostics_env_off_values` test; the crate covers it.
+8. Leave `dev-inspector` / `dev-schedule` / `profile-trace` as local features
+   with the versions already in the workspace.
+
+### cyber-xiuxian-factory (same ideas, different edges)
+
+Files: `prototypes/bevy-render/src/runtime_diagnostics.rs`,
+`prototypes/bevy-render/src/ui_debug.rs`,
+`prototypes/bevy-render/src/dev_inspector.rs`.
+
+1. Add the git dep to `prototypes/bevy-render`.
+2. Replace `std::env::var("XIUXIAN_DIAGNOSTICS").as_deref() != Ok("off")` with
+   `!diagnostics_disabled(std::env::var("XIUXIAN_DIAGNOSTICS").ok().as_deref())`.
+   This also treats `0` and `false` as off (compatible extension) and trims
+   whitespace.
+3. Do **not** blindly replace `install()` plugin adds with
+   `KitDiagnosticsPlugin::from_env`. Today FrameTime + EntityCount are always
+   added; the env only stops the JSON sampler (`SamplingPolicy.enabled`). To
+   keep that behavior, keep the plugin adds (or call
+   `KitDiagnosticsPlugin::enabled(true)`) and use `diagnostics_disabled` only
+   for the sampler. Switching to `from_env` would stop installing the plugins
+   when the env is off.
+4. Keep `XIUXIAN_RENDER_DIAGNOSTICS=on` local. Do not enable crate feature
+   `render-diagnostics`.
+5. Replace `InputGate(pub bool)` and `unblocked` with `DebugInputGate` and
+   `input_unblocked`. Call sites that read `.0` should read `.blocked`.
+6. FPS overlay, scene docking, scene-configured hotkey, `PlaySystems` ordering,
+   and the JSON sampler stay local. Use `HiddenFpsOverlay` only if the overlay
+   flags themselves should follow the shared start-hidden / graph-sync rule.
+7. Do not open a BSN ticket for this project from kit work.
+
+### g00 and relic-seeker (new consumers)
+
+Add `KitDiagnosticsPlugin::from_env` with a project-prefixed `*_DIAGNOSTICS`
+variable, install `FpsOverlayPlugin` under `debug_assertions` using
+`HiddenFpsOverlay::hidden()`, and use `DebugInputGate` if an inspector feature
+is added later. Do not copy `runtime_diagnostics.rs` or `debug_tools.rs`.
+
+g00 readable tree pins Bevy `0.20.0`; this crate targets `0.20.1`. Confirm
+that pin before depending on the kit.
+
+## Example
+
+```sh
+CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0   cargo run -p bevy_kit_debug --example debug_install
+
+BEVY_KIT_DIAGNOSTICS=off CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0   cargo run -p bevy_kit_debug --example debug_install
+```
+
+The example is headless and prints whether the plugins were added. It is not a
+GPU or overlay visual check.
+
+## Tests
+
+```sh
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug
+```
+
+## Fix propagation
+
+1. Change the shared helper in this crate and add a regression test here.
+2. Do not copy the same patch into game repositories.
+3. Each consumer bumps `rev` to the SHA that contains the fix, then verifies
+   its own remaining local glue (hotkeys, docking, render-diagnostics choice,
+   sampler).
+4. Record the new consumer pin. Until that bump happens, the product still
+   runs the old copy or the old pin.
+
+Verified inspector companion versions, for apps that already use them:
+
+- `bevy-inspector-egui = 0.38.0`
+- `bevy_egui = 0.43.1` with `render` and `bevy_ui`
+- `bevy_mod_debugdump = 0.17.0`
+- `profile-trace = ["bevy/trace_chrome"]`

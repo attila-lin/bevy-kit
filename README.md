@@ -1,8 +1,19 @@
 # bevy-kit
 
-Shared Bevy 0.20.1 helpers for HD-2D style games. The first crate is
-`bevy_kit_lighting`: thin native PBR light config and stable flicker, plus an
-independent 3D room example.
+Shared Bevy 0.20.1 helpers. Crates here are the single implementation for the
+behavior they own. A consumer should depend on the crate and pin a git
+revision. A fix in this repository does not change a game until that game
+bumps its pin.
+
+Current crates:
+
+- `bevy_kit_lighting`: thin native PBR light config and stable flicker, plus
+  an independent 3D room example. First designated crate; one intended
+  consumer so far.
+- `bevy_kit_debug`: diagnostics env switch, frame/entity diagnostic plugins,
+  inspector input gate, and hidden FPS overlay state. Extracted from two
+  readable implementations (cyber-xiuxian-factory and ride-ready). See
+  `crates/bevy_kit_debug/README.md` and `docs/commonality.md`.
 
 This repository does not choose a consumer product's renderer. A title-screen
 `Camera2d` is not a world-rendering decision.
@@ -13,9 +24,12 @@ This repository does not choose a consumer product's renderer. A title-screen
   with `LightEmitter` and optional `LightFlicker`. The plugin copies those
   values onto `PointLight` each update and applies flicker to the emitter's
   base intensity, so brightness cannot drift.
+- `bevy_kit_debug` owns the shared debug switch and input gate. Callers add
+  `KitDiagnosticsPlugin` and `DebugInputGate` instead of copying
+  `debug_tools.rs` or `runtime_diagnostics.rs`.
 
-The crate does **not** depend on `bevy_light_2d` or `bevy_sprite3d`, and it
-does not ship a second 2D lighting backend.
+`bevy_kit_lighting` does **not** depend on `bevy_light_2d` or `bevy_sprite3d`,
+and it does not ship a second 2D lighting backend.
 
 ## Example: lit pixel room
 
@@ -70,9 +84,14 @@ bevy = { version = "0.20.1", default-features = false, features = ["2d", "3d", "
 bevy_kit_lighting = { git = "https://github.com/attila-lin/bevy-kit", rev = "f5f9b71d349bd23faccffc5d67356b318325b1d1", package = "bevy_kit_lighting" }
 ```
 
-That SHA lives on draft pull request #2 (`feat/lighting-hd2d-room`); it has not
-been merged to `main`. After review and QA, replace `rev` with the specific
+That lighting SHA lives on draft pull request #2 (`feat/lighting-hd2d-room`);
+it has not been merged to `main`. `bevy_kit_debug` is on the same draft branch
+in a later commit. Pin the commit that contains `crates/bevy_kit_debug` (see
+that crate's README). After review and QA, replace `rev` with the specific
 SHA that passed QA instead of a branch name or an unpinned git URL.
+
+No product repository has been upgraded to either crate yet. Library presence
+is not a consumer upgrade.
 
 `2d` already includes `scene` (`bevy_scene` / `bsn!`) and `png`. Adding `3d`
 pulls in `bevy_pbr`, `bevy_light`, `bevy_post_process`, and `tonemapping_luts`.
@@ -138,6 +157,8 @@ Library tests do not need a GPU:
 
 ```sh
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug
+CARGO_BUILD_JOBS=2 cargo run -p bevy_kit_debug --example debug_install
 ```
 
 Not verified: on-screen look, Steam Deck performance, and low-resolution
