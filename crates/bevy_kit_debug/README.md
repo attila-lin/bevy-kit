@@ -46,9 +46,19 @@ optional in each app so default and test builds stay small.
   blocked so the toggle key is not also gameplay. `input_allowed` is the
   pure helper; `input_unblocked` is the Bevy run condition.
 - `HiddenFpsOverlay`: starts with overlay and graph off; `toggle()` keeps them
-  in sync; `apply_to` writes both flags. Plugin install stays in the consumer
+  in sync; `apply_to` writes both flags into two independent `&mut bool`s.
+  When assigning into nested fields of one config (for example Bevy's
+  `FpsOverlayConfig.enabled` and `frame_time_graph_config.enabled`), use
+  `flags()` or `apply_via` instead -- Rust rejects simultaneous mutable borrows
+  of those fields through `apply_to`. Plugin install stays in the consumer
   because `FpsOverlayPlugin` needs `bevy_dev_tools` (UI). Call this type so
   that start-hidden / sync behavior is not reimplemented.
+
+```rust
+let (enabled, graph) = overlay.flags();
+config.enabled = enabled;
+config.frame_time_graph_config.enabled = graph;
+```
 
 ### Release profile is not an automatic off switch
 
@@ -81,21 +91,23 @@ Lighting first landed at `f5f9b71d349bd23faccffc5d67356b318325b1d1`. The
 first commit that contains this debug crate is:
 
 ```toml
-bevy_kit_debug = { git = "https://github.com/attila-lin/bevy-kit", rev = "3b2765bf78613fdd097f2815885a8d75797656e7", package = "bevy_kit_debug" }
+bevy_kit_debug = { git = "https://github.com/attila-lin/bevy-kit", rev = "7697bcbd16dc53e86be13d1bc932b7c3b5a35674", package = "bevy_kit_debug" }
 ```
 
-That first implementation SHA was introduced in pull request #2. For new
-consumers, replace the historical `rev` above with the current SHA that passed
-QA instead of a branch name or an unpinned git URL.
+`7697bcb` is the merge commit of pull request #2 (lighting + debug on `main`).
+The historical first implementation SHA of this crate alone was
+`3b2765bf78613fdd097f2815885a8d75797656e7`. For new consumers, pin the current
+SHA that passed QA instead of a branch name or an unpinned git URL. After the
+`HiddenFpsOverlay::flags` helper lands, bump again to that merge SHA.
 
 ## Consumer status
 
-No product repository was modified in this work. Library present is not the
-same as a consumer upgrade.
+Library present is not the same as a consumer upgrade. ride-ready adopted
+via its own PR `#124`; other products still need their own pin bump.
 
 | Consumer | Status | Notes |
 | --- | --- | --- |
-| ride-ready | not upgraded | still uses local `debug_tools.rs` |
+| ride-ready | adopted | PR `#124` merge `b6e2be4`; pin rev `7697bcbd16dc53e86be13d1bc932b7c3b5a35674`. Uses field assignment for FPS flags today; optional bump after `HiddenFpsOverlay::flags` merges. |
 | cyber-xiuxian-factory | not upgraded | still uses local diagnostics + `InputGate` |
 | g00 | not integrated | no local debug recipe yet; Bevy pin in the readable tree is `0.20.0` |
 | relic-seeker | not integrated | no local debug recipe |
@@ -121,8 +133,10 @@ File: `crates/ride_ready_desktop/src/desktop/debug_tools.rs`.
    `gate.block_while_open_or_just_closed(open.open, was_open)`.
 6. FPS: keep installing `FpsOverlayPlugin` under `debug_assertions`. Seed
    `enabled` / `frame_time_graph_config.enabled` from `HiddenFpsOverlay::hidden()`
-   and use `HiddenFpsOverlay::toggle` + `apply_to` on `F3` so graph sync is
-   shared. Hotkey `F3` stays local.
+   and use `HiddenFpsOverlay::toggle` plus `flags()` (or `apply_via`) on `F3`
+   so graph sync is shared without disjoint borrows of one `FpsOverlayConfig`.
+   `apply_to` remains for two independent `&mut bool`s. Hotkey `F3` stays
+   local.
 7. Delete the local `diagnostics_env_off_values` test; the crate covers it.
 8. Leave `dev-inspector` / `dev-schedule` / `profile-trace` as local features
    with the versions already in the workspace.

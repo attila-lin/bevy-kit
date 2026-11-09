@@ -83,14 +83,16 @@ bevy = { version = "0.20.1", default-features = false, features = ["2d", "3d", "
 bevy_kit_lighting = { git = "https://github.com/attila-lin/bevy-kit", rev = "f5f9b71d349bd23faccffc5d67356b318325b1d1", package = "bevy_kit_lighting" }
 ```
 
-These first implementation revisions were introduced in pull request #2.
-`bevy_kit_debug` was added in a later commit; see that crate's README for its
-first implementation SHA. For new consumers, replace the historical `rev`
-above with the specific current SHA that passed QA instead of a branch name
-or an unpinned git URL.
+These first implementation revisions were introduced in pull request #2
+(merge `7697bcb`). `bevy_kit_debug` consumers should pin that merge SHA (or a
+later fix SHA) -- see that crate's README. For new consumers, replace any
+historical `rev` with the specific current SHA that passed QA instead of a
+branch name or an unpinned git URL.
 
-No product repository has been upgraded to either crate yet. Library presence
-is not a consumer upgrade.
+`bevy_kit_debug` has one adopted consumer: ride-ready PR `#124` (merge
+`b6e2be4`, pin `7697bcbd16dc53e86be13d1bc932b7c3b5a35674`). `bevy_kit_lighting`
+still has no product pin. Library presence is not a consumer upgrade for any
+other title.
 
 `2d` already includes `scene` (`bevy_scene` / `bsn!`) and `png`. Adding `3d`
 pulls in `bevy_pbr`, `bevy_light`, `bevy_post_process`, and `tonemapping_luts`.
