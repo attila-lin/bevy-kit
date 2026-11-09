@@ -1,2 +1,180 @@
 # bevy-kit
-Shared Bevy 0.20 kit: native PBR lighting helpers and HD-2D examples
+
+Shared Bevy 0.20.1 helpers. Crates here are the single implementation for the
+behavior they own. A consumer should depend on the crate and pin a git
+revision. A fix in this repository does not change a game until that game
+bumps its pin.
+
+Current crates:
+
+- `bevy_kit_lighting`: thin native PBR light config and stable flicker, plus
+  an independent 3D room example. First designated crate; one intended
+  consumer so far.
+- `bevy_kit_debug`: diagnostics env switch, frame/entity diagnostic plugins,
+  inspector input gate, and hidden FPS overlay state. Extracted from two
+  readable implementations (cyber-xiuxian-factory and ride-ready). See
+  `crates/bevy_kit_debug/README.md` and `docs/commonality.md`.
+
+This repository does not choose a consumer product's renderer. A title-screen
+`Camera2d` is not a world-rendering decision.
+
+## Crates
+
+- `bevy_kit_lighting` wraps Bevy's native `PointLight`. Callers spawn lights
+  with `LightEmitter` and optional `LightFlicker`. The plugin copies those
+  values onto `PointLight` each update and applies flicker to the emitter's
+  base intensity, so brightness cannot drift.
+- `bevy_kit_debug` owns the shared debug switch and input gate. Callers add
+  `KitDiagnosticsPlugin` and `DebugInputGate` instead of copying
+  `debug_tools.rs` or `runtime_diagnostics.rs`.
+
+`bevy_kit_lighting` does **not** depend on `bevy_light_2d` or `bevy_sprite3d`,
+and it does not ship a second 2D lighting backend.
+
+## Example: lit pixel room
+
+Independent example that assembles a native-PBR lighting setup you can compile
+and run locally:
+
+- orthographic `Camera3d`
+- ground and a back wall (`Mesh3d` + `StandardMaterial`, `unlit: false`)
+- two nearest-sampled pixel planes (player and crate)
+- a handheld `PointLight` parented to the player
+- two wall torches
+- room hierarchy spawned with native `bsn!`
+
+A native Metal smoke capture on Apple M1 Ultra verified the upright figure,
+visible room geometry, and point-light illumination. This is not a visual
+quality or performance sign-off for a consumer game.
+
+Low-resolution offscreen render targets and nearest upscale are **deferred**.
+Asset sizes such as 640x360 or a 96px character are texture dimensions, not a
+render target.
+
+Run:
+
+```sh
+CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 \
+  cargo run -p bevy_kit_lighting --example lit_pixel_room --features example_3d
+```
+
+Move the player with WASD or arrow keys.
+
+Headless CI or machines without a display can compile the example without
+running it:
+
+```sh
+CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 \
+  cargo check -p bevy_kit_lighting --example lit_pixel_room --features example_3d
+```
+
+## Using the crate from another Bevy 0.20.1 app
+
+The consumer still needs Bevy's `3d` profile so `Camera3d`, `StandardMaterial`,
+and `PointLight` exist. If the app currently uses
+`default-features = false` with only `2d` / `ui` / `default_font`, add `3d`.
+
+Pin a tested implementation commit instead of an unpinned git URL. The first
+commit that contains the lighting crate is:
+
+```toml
+bevy = { version = "0.20.1", default-features = false, features = ["2d", "3d", "ui"] }
+
+bevy_kit_lighting = { git = "https://github.com/attila-lin/bevy-kit", rev = "f5f9b71d349bd23faccffc5d67356b318325b1d1", package = "bevy_kit_lighting" }
+```
+
+These first implementation revisions were introduced in pull request #2.
+`bevy_kit_debug` was added in a later commit; see that crate's README for its
+first implementation SHA. For new consumers, replace the historical `rev`
+above with the specific current SHA that passed QA instead of a branch name
+or an unpinned git URL.
+
+No product repository has been upgraded to either crate yet. Library presence
+is not a consumer upgrade.
+
+`2d` already includes `scene` (`bevy_scene` / `bsn!`) and `png`. Adding `3d`
+pulls in `bevy_pbr`, `bevy_light`, `bevy_post_process`, and `tonemapping_luts`.
+Keep a title `Camera2d` if you still have 2D UI; spawn a separate orthographic
+`Camera3d` for the world.
+
+World meshes that should receive light must use `Mesh3d` + `StandardMaterial`
+with `unlit: false`. Ordinary `Sprite` / `ColorMaterial` entities are not lit
+by native 3D lights. Pixel planes should use nearest sampling and
+`AlphaMode::Mask` rather than default alpha blending.
+
+Suggested integration:
+
+1. Add `LightingKitPlugin`.
+2. Author static lights with `bsn!` and `LightEmitter` / `LightFlicker`.
+3. Parent a handheld emitter to a socket entity so it follows the carrier.
+4. Keep visual flame/glow (`emissive` or unlit meshes) separate from the
+   `PointLight` that actually illuminates the room.
+5. Leave `shadow_maps_enabled` off unless you are ready to budget one or two
+   shadow-casting lights. `PointLight` shadows use a cubemap.
+
+### Light lifecycle
+
+- While `LightEmitter` is present, the plugin inserts a missing `PointLight`
+  or overwrites the synced fields (`color`, `intensity`, `range`,
+  `shadow_maps_enabled`).
+- Removing `LightFlicker` restores the emitter base intensity on the next
+  update.
+- Removing `LightEmitter` does **not** remove `PointLight`. The kit does not
+  claim ownership of native lights and will not delete one that may have been
+  authored separately on the same entity.
+- To turn a light off or leave a scene, despawn the light entity or the scene
+  root. In Bevy 0.20.1, `World::despawn` / `EntityCommands::despawn` also
+  recursively despawn `Children`. Alternatively, remove both `LightEmitter`
+  and `PointLight` yourself.
+
+Example gist:
+
+```rust
+commands.spawn_scene(bsn! {
+    Transform::from_xyz(0.3, 0.2, 0.1)
+    LightEmitter {
+        color: Color::srgb(1.0, 0.84, 0.52),
+        intensity: 320_000.0,
+        range: 7.5,
+        shadow_maps_enabled: false,
+    }
+    LightFlicker {
+        amplitude: 0.08,
+        frequency: 4.0,
+        seed: 3,
+    }
+});
+```
+
+Bevy 0.20.1 intensities are lumens under the engine's default exposure. The
+engine default for `PointLight::intensity` is `1_000_000`. Household lumen
+tables (a few hundred lumens) will look almost black.
+
+## Verification
+
+Library tests do not need a GPU:
+
+```sh
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting --example lit_pixel_room --features example_3d
+CARGO_BUILD_JOBS=2 cargo run -p bevy_kit_debug --example debug_install
+```
+
+The example tests check top-to-bottom pixel rows (head, tunic, feet) and
+Bevy Rectangle UV orientation, and room-root transform/visibility propagation.
+They require the renderer feature to compile, but do not create a window or
+use a GPU.
+
+Native visual smoke checked on Apple M1 Ultra / Metal: the head appears above
+the tunic and feet, the room and crate are visible, and the point lights
+illuminate the scene. The capture used the example scene with a temporary
+screenshot-and-exit system; it was inspected separately from the unit tests.
+
+Not verified: Steam Deck performance or consumer-game visual quality.
+Low-resolution offscreen upscale remains deferred. Compiling or starting the
+example alone is not visual QA.
+
+## License
+
+MIT OR Apache-2.0
