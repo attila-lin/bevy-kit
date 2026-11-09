@@ -43,8 +43,9 @@ and run locally:
 - two wall torches
 - room hierarchy spawned with native `bsn!`
 
-It is not a visual QA pass. On-screen look has not been checked in the
-headless environment that produced this crate.
+A native Metal smoke capture on Apple M1 Ultra verified the upright figure,
+visible room geometry, and point-light illumination. This is not a visual
+quality or performance sign-off for a consumer game.
 
 Low-resolution offscreen render targets and nearest upscale are **deferred**.
 Asset sizes such as 640x360 or a 96px character are texture dimensions, not a
@@ -73,10 +74,8 @@ The consumer still needs Bevy's `3d` profile so `Camera3d`, `StandardMaterial`,
 and `PointLight` exist. If the app currently uses
 `default-features = false` with only `2d` / `ui` / `default_font`, add `3d`.
 
-`main` currently has only the bootstrap README created with the repository.
-A git dependency with no `rev` resolves to `main` and is **not** a usable
-checkout of this crate. Pin an implementation commit. The first commit that
-contains the lighting crate is:
+Pin a tested implementation commit instead of an unpinned git URL. The first
+commit that contains the lighting crate is:
 
 ```toml
 bevy = { version = "0.20.1", default-features = false, features = ["2d", "3d", "ui"] }
@@ -84,11 +83,11 @@ bevy = { version = "0.20.1", default-features = false, features = ["2d", "3d", "
 bevy_kit_lighting = { git = "https://github.com/attila-lin/bevy-kit", rev = "f5f9b71d349bd23faccffc5d67356b318325b1d1", package = "bevy_kit_lighting" }
 ```
 
-That lighting SHA lives on draft pull request #2 (`feat/lighting-hd2d-room`);
-it has not been merged to `main`. `bevy_kit_debug` is on the same draft branch
-in a later commit. Pin the commit that contains `crates/bevy_kit_debug` (see
-that crate's README). After review and QA, replace `rev` with the specific
-SHA that passed QA instead of a branch name or an unpinned git URL.
+These first implementation revisions were introduced in pull request #2.
+`bevy_kit_debug` was added in a later commit; see that crate's README for its
+first implementation SHA. For new consumers, replace the historical `rev`
+above with the specific current SHA that passed QA instead of a branch name
+or an unpinned git URL.
 
 No product repository has been upgraded to either crate yet. Library presence
 is not a consumer upgrade.
@@ -158,12 +157,23 @@ Library tests do not need a GPU:
 ```sh
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting --example lit_pixel_room --features example_3d
 CARGO_BUILD_JOBS=2 cargo run -p bevy_kit_debug --example debug_install
 ```
 
-Not verified: on-screen look, Steam Deck performance, and low-resolution
-offscreen upscale (deferred). Compiling or running the example is not visual
-QA.
+The example tests check top-to-bottom pixel rows (head, tunic, feet) and
+Bevy Rectangle UV orientation, and room-root transform/visibility propagation.
+They require the renderer feature to compile, but do not create a window or
+use a GPU.
+
+Native visual smoke checked on Apple M1 Ultra / Metal: the head appears above
+the tunic and feet, the room and crate are visible, and the point lights
+illuminate the scene. The capture used the example scene with a temporary
+screenshot-and-exit system; it was inspected separately from the unit tests.
+
+Not verified: Steam Deck performance or consumer-game visual quality.
+Low-resolution offscreen upscale remains deferred. Compiling or starting the
+example alone is not visual QA.
 
 ## License
 

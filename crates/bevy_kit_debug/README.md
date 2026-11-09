@@ -75,7 +75,7 @@ must use one of the consumer-side options above.
 
 ## Pin a revision
 
-`main` is still the bootstrap README only. Do not use an unpinned git URL.
+Pin a tested implementation revision. Do not use an unpinned git URL.
 
 Lighting first landed at `f5f9b71d349bd23faccffc5d67356b318325b1d1`. The
 first commit that contains this debug crate is:
@@ -84,8 +84,8 @@ first commit that contains this debug crate is:
 bevy_kit_debug = { git = "https://github.com/attila-lin/bevy-kit", rev = "3b2765bf78613fdd097f2815885a8d75797656e7", package = "bevy_kit_debug" }
 ```
 
-That SHA lives on draft pull request #2 (`feat/lighting-hd2d-room`); it has
-not been merged to `main`. After QA, replace `rev` with the SHA that passed
+That first implementation SHA was introduced in pull request #2. For new
+consumers, replace the historical `rev` above with the current SHA that passed
 QA instead of a branch name or an unpinned git URL.
 
 ## Consumer status

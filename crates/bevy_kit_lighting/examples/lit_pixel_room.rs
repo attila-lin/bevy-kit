@@ -117,6 +117,8 @@ struct RoomAssets {
 fn room_scene(assets: RoomAssets) -> impl Scene {
     bsn! {
         #LitPixelRoom
+        Transform::default()
+        Visibility::default()
         Children [
             @ortho_camera()
             --
@@ -281,16 +283,18 @@ fn pixel_figure_image() -> Image {
     let pants = [58, 62, 92, 255];
     let lantern = [255, 214, 120, 255];
 
-    fill_rect(&mut put, 5, 16, 11, 23, outline);
-    fill_rect(&mut put, 6, 17, 10, 22, skin);
-    fill_rect(&mut put, 4, 8, 12, 17, outline);
-    fill_rect(&mut put, 5, 9, 11, 16, tunic);
-    fill_rect(&mut put, 5, 2, 8, 9, outline);
-    fill_rect(&mut put, 8, 2, 11, 9, outline);
-    fill_rect(&mut put, 6, 3, 7, 8, pants);
-    fill_rect(&mut put, 9, 3, 10, 8, pants);
-    fill_rect(&mut put, 11, 10, 15, 13, outline);
-    fill_rect(&mut put, 12, 11, 14, 12, lantern);
+    // Image rows and Rectangle UVs start at the top-left, unlike world Y.
+    // Author the head above the tunic and the feet below it in texture space.
+    fill_rect(&mut put, 5, 1, 11, 8, outline);
+    fill_rect(&mut put, 6, 2, 10, 7, skin);
+    fill_rect(&mut put, 4, 7, 12, 16, outline);
+    fill_rect(&mut put, 5, 8, 11, 15, tunic);
+    fill_rect(&mut put, 5, 15, 8, 22, outline);
+    fill_rect(&mut put, 8, 15, 11, 22, outline);
+    fill_rect(&mut put, 6, 16, 7, 21, pants);
+    fill_rect(&mut put, 9, 16, 10, 21, pants);
+    fill_rect(&mut put, 11, 11, 15, 14, outline);
+    fill_rect(&mut put, 12, 12, 14, 13, lantern);
 
     nearest_rgba_image(WIDTH, HEIGHT, data)
 }
@@ -346,4 +350,90 @@ fn nearest_rgba_image(width: u32, height: u32, data: Vec<u8>) -> Image {
     );
     image.sampler = ImageSampler::nearest();
     image
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::mesh::VertexAttributeValues;
+
+    fn pixel(image: &Image, x: usize, y: usize) -> &[u8] {
+        let width = image.texture_descriptor.size.width as usize;
+        let index = (y * width + x) * 4;
+        &image.data.as_ref().expect("CPU image data")[index..index + 4]
+    }
+
+    #[test]
+    fn room_root_supports_child_transform_and_visibility_propagation() {
+        let mut app = App::new();
+        app.add_plugins((
+            MinimalPlugins,
+            AssetPlugin::default(),
+            bevy::scene::ScenePlugin,
+            TransformPlugin,
+        ));
+        let assets = RoomAssets {
+            ground_mesh: default(),
+            ground_mat: default(),
+            wall_mesh: default(),
+            wall_mat: default(),
+            figure_mesh: default(),
+            figure_mat: default(),
+            prop_mesh: default(),
+            prop_mat: default(),
+            flame_mesh: default(),
+            flame_mat: default(),
+        };
+        let root = app
+            .world_mut()
+            .spawn_scene(room_scene(assets))
+            .expect("room scene should spawn without a GPU")
+            .id();
+        app.update();
+
+        let root = app.world().entity(root);
+        assert!(root.contains::<Transform>());
+        assert!(root.contains::<GlobalTransform>());
+        assert!(root.contains::<Visibility>());
+        assert!(root.contains::<InheritedVisibility>());
+        let mut players = app
+            .world_mut()
+            .query_filtered::<&GlobalTransform, With<Player>>();
+        let player = players.single(app.world()).expect("one player");
+        assert_eq!(player.translation(), Vec3::new(0.0, 0.72, 0.55));
+    }
+
+    #[test]
+    fn figure_texture_has_head_above_tunic_and_feet() {
+        let image = pixel_figure_image();
+        assert_eq!(image.texture_descriptor.size.width, 16);
+        assert_eq!(image.texture_descriptor.size.height, 24);
+        assert_eq!(pixel(&image, 7, 3), [224, 176, 130, 255]);
+        assert_eq!(pixel(&image, 7, 10), [188, 78, 52, 255]);
+        assert_eq!(pixel(&image, 6, 19), [58, 62, 92, 255]);
+        assert_eq!(pixel(&image, 9, 19), [58, 62, 92, 255]);
+        assert_eq!(pixel(&image, 12, 12), [255, 214, 120, 255]);
+        assert_eq!(pixel(&image, 0, 0), [0, 0, 0, 0]);
+        assert_eq!(pixel(&image, 7, 23), [0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn rectangle_uvs_place_first_image_row_at_world_top() {
+        let mesh = Mesh::from(Rectangle::new(0.9, 1.44));
+        let Some(VertexAttributeValues::Float32x3(positions)) =
+            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+        else {
+            panic!("rectangle positions must be Float32x3");
+        };
+        let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute(Mesh::ATTRIBUTE_UV_0)
+        else {
+            panic!("rectangle UVs must be Float32x2");
+        };
+        assert_eq!(positions.len(), 4);
+        assert_eq!(uvs.len(), positions.len());
+        for (position, uv) in positions.iter().zip(uvs) {
+            let expected_v = if position[1] > 0.0 { 0.0 } else { 1.0 };
+            assert_eq!(uv[1], expected_v);
+        }
+    }
 }
