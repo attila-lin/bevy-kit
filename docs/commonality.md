@@ -10,7 +10,7 @@ this shared machine were read only.
 | Repo | Readable source | Access gap |
 | --- | --- | --- |
 | cyber-xiuxian-factory | local `8a117f6` (through PR `#113`) | no live GitHub API; handbook cites gamepad reconnect `#117`, which is **not** in this tree |
-| ride-ready | local `d496b1b` (debug recipe in `#108` / `250633a`) | no live GitHub API |
+| ride-ready | local `d496b1b` historically; adopted kit via `#124` merge `b6e2be4` (pin `7697bcb`) | no live GitHub API |
 | g00 | local `b4619f5` | no live GitHub API; local Bevy pin is `0.20.0` |
 | relic-seeker | local `de21645` on `feat/base-workspace` | public URL 404; treated as private, not bypassed |
 
@@ -54,4 +54,9 @@ behavior the kit does not cover (cyber JSON sampler, FPS slot docking,
 render-diagnostics opt-in), keep that glue local and call the shared helper
 for the common part.
 
-Current consumer pins: none. No product depends on `bevy_kit_debug` yet.
+Current consumer pins:
+
+| Consumer | Pin / evidence | Notes |
+| --- | --- | --- |
+| ride-ready | `#124` merge `b6e2be4`, rev `7697bcbd16dc53e86be13d1bc932b7c3b5a35674` | adopted; optional later bump for `HiddenFpsOverlay::flags` |
+| cyber / g00 / relic-seeker | none | still private copy or not integrated |
