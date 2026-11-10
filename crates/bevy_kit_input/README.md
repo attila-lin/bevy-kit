@@ -11,6 +11,24 @@ maps, focus targets, and UI widgets.
 | `InputBlockers` | named reasons (loading, inspector) that drop player input; arms the gate when the last clears | ride-ready #120 (drop input while loading) |
 | `testing` | fake gamepad connect / disconnect / button / axis messages through Bevy's real `InputPlugin` | all three |
 
+## `DisconnectLatch`: scope the pause to screens that can resume
+
+With the default `pause_on_disconnect = true`, any pad disconnect pauses
+`Time<Virtual>`, on every screen. Reconnecting does not resume time on its
+own; the game must call `DisconnectLatch::resume` (usually from its pause
+menu). If a screen has no pause UI, a disconnect there leaves the clock
+frozen with no way back.
+
+Enable it only on screens that own a resume path, for example:
+
+- `OnEnter(Battle)`: `latch.pause_on_disconnect = true`.
+- `OnExit(Battle)`: `latch.pause_on_disconnect = false`, then
+  `latch.resume(&mut time)` so a pause taken in battle does not leak out.
+
+Set `pause_on_disconnect = false` at startup if the game has no pause screen
+at all; the recentre gate after reconnect still works. (Reported by
+relic-seeker #34.)
+
 ## Install
 
 ```toml
