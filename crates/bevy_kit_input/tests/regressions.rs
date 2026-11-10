@@ -43,7 +43,11 @@ fn deliver(
 }
 
 fn app() -> App {
-    let mut app = input_test_app(KitInputPlugin::default());
+    app_with(KitInputPlugin::default())
+}
+
+fn app_with(plugin: KitInputPlugin) -> App {
+    let mut app = input_test_app(plugin);
     app.init_resource::<Delivered>()
         .init_resource::<InputOwnership<Owner>>()
         .add_systems(Update, deliver);
@@ -100,7 +104,10 @@ fn held_confirm_after_close_is_swallowed_until_release() {
 
 #[test]
 fn disconnect_pause_does_not_apply_accumulated_time_on_resume() {
-    let mut app = app();
+    let mut app = app_with(KitInputPlugin {
+        pause_on_disconnect: true,
+        ..default()
+    });
     let pad = connect_new_pad(&mut app);
     disconnect(&mut app, pad);
     assert!(app.world().resource::<DisconnectLatch>().is_paused());
@@ -124,6 +131,40 @@ fn disconnect_pause_does_not_apply_accumulated_time_on_resume() {
     );
     let real = app.world().resource::<Time<Real>>().elapsed();
     assert!(real >= before + TEST_FRAME * 100);
+}
+
+#[test]
+fn default_plugin_does_not_freeze_time_on_disconnect() {
+    // ride-ready#126 / relic-seeker#34: a product without a resume screen
+    // must not lose its clock forever after one disconnect.
+    let mut app = app();
+    let pad = connect_new_pad(&mut app);
+    disconnect(&mut app, pad);
+    assert!(!app.world().resource::<DisconnectLatch>().is_paused());
+    assert!(!app.world().resource::<Time<Virtual>>().is_paused());
+    let before = app.world().resource::<Time<Virtual>>().elapsed();
+    app.update();
+    assert!(app.world().resource::<Time<Virtual>>().elapsed() > before);
+    // The recentre gate still arms without a pause.
+    assert!(
+        app.world()
+            .resource::<DisconnectLatch>()
+            .awaiting_reconnect()
+    );
+    reconnect(&mut app, pad);
+    assert!(!app.world().resource::<Time<Virtual>>().is_paused());
+}
+
+#[test]
+fn preinserted_latch_is_kept_by_plugin() {
+    let mut app = App::new();
+    let mut latch = DisconnectLatch::default();
+    latch.pause_on_disconnect = true;
+    latch.freeze_time = false;
+    app.insert_resource(latch);
+    app.add_plugins(KitInputPlugin::default());
+    let kept = app.world().resource::<DisconnectLatch>();
+    assert!(kept.pause_on_disconnect && !kept.freeze_time);
 }
 
 #[test]

@@ -6,7 +6,8 @@ use bevy::prelude::*;
 
 /// Disconnect state shared by the gate systems.
 ///
-/// On disconnect the latch pauses and (by default) pauses `Time<Virtual>`.
+/// On disconnect the latch can pause and freeze `Time<Virtual>` (opt in with
+/// `pause_on_disconnect`).
 /// Paused virtual time does not accumulate, so resume advances by one normal
 /// frame instead of catching up the disconnected span. This is the
 /// relic-seeker #22 fix (HP 300 -> 278 from replayed wall time): drive
@@ -22,7 +23,8 @@ pub struct DisconnectLatch {
     require_recentre: bool,
     paused: bool,
     gated_this_frame: bool,
-    /// Pause simulation on disconnect. Default `true`.
+    /// Pause simulation on disconnect. Default `false`: a pause needs a
+    /// screen that calls [`DisconnectLatch::resume`], or time stays frozen.
     pub pause_on_disconnect: bool,
     /// Also pause `Time<Virtual>` while paused. Default `true`.
     pub freeze_time: bool,
@@ -35,7 +37,7 @@ impl Default for DisconnectLatch {
             require_recentre: false,
             paused: false,
             gated_this_frame: false,
-            pause_on_disconnect: true,
+            pause_on_disconnect: false,
             freeze_time: true,
         }
     }

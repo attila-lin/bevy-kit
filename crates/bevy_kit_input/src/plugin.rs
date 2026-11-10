@@ -70,6 +70,11 @@ pub struct KitInputPlugin {
     pub observe: ReleaseObserve,
     /// Stick length treated as neutral for the recentre requirement.
     pub recentre_deadzone: f32,
+    /// Initial `DisconnectLatch::pause_on_disconnect`. Default `false`; only
+    /// enable it when every screen that can see a disconnect offers resume.
+    pub pause_on_disconnect: bool,
+    /// Initial `DisconnectLatch::freeze_time`. Default `true`.
+    pub freeze_time: bool,
 }
 
 impl Default for KitInputPlugin {
@@ -77,6 +82,8 @@ impl Default for KitInputPlugin {
         Self {
             observe: ReleaseObserve::AnyButton,
             recentre_deadzone: 0.2,
+            pause_on_disconnect: false,
+            freeze_time: true,
         }
     }
 }
@@ -90,8 +97,13 @@ struct KitInputConfig {
 
 impl Plugin for KitInputPlugin {
     fn build(&self, app: &mut App) {
+        if !app.world().contains_resource::<DisconnectLatch>() {
+            let mut latch = DisconnectLatch::default();
+            latch.pause_on_disconnect = self.pause_on_disconnect;
+            latch.freeze_time = self.freeze_time;
+            app.insert_resource(latch);
+        }
         app.init_resource::<ReleaseGate>()
-            .init_resource::<DisconnectLatch>()
             .init_resource::<InputBlockers>()
             .init_resource::<InputVerdict>()
             .insert_resource(KitInputConfig {
