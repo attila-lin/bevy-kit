@@ -7,27 +7,26 @@ maps, focus targets, and UI widgets.
 | --- | --- | --- |
 | `InputOwnership<K>` | stack of owners; top entry owns input; `close` arms the release gate | relic-seeker #18 (focus stack + modal ownership) |
 | `ReleaseGate` | after a transition, drop edges until held buttons are up; a same-frame press+release is still gated | relic-seeker #22 (tap leaked to next screen), cyber #117 (swallow on settings return) |
-| `DisconnectLatch` | on pad disconnect: pause, pause `Time<Virtual>`, require a neutral pad after reconnect | relic-seeker #22 (resume replayed paused time, HP 300 -> 278), cyber #117 (stick recentre) |
+| `DisconnectLatch` | on pad disconnect: require a neutral pad after reconnect; opt-in pause of `Time<Virtual>` | relic-seeker #22 (resume replayed paused time, HP 300 -> 278), cyber #117 (stick recentre) |
 | `InputBlockers` | named reasons (loading, inspector) that drop player input; arms the gate when the last clears | ride-ready #120 (drop input while loading) |
 | `testing` | fake gamepad connect / disconnect / button / axis messages through Bevy's real `InputPlugin` | all three |
 
-## `DisconnectLatch`: scope the pause to screens that can resume
+## `DisconnectLatch`: pausing is opt-in
 
-With the default `pause_on_disconnect = true`, any pad disconnect pauses
-`Time<Virtual>`, on every screen. Reconnecting does not resume time on its
-own; the game must call `DisconnectLatch::resume` (usually from its pause
-menu). If a screen has no pause UI, a disconnect there leaves the clock
-frozen with no way back.
+Since bevy-kit #6 the default is `pause_on_disconnect = false`: a disconnect
+only arms the recentre gate. When enabled, a disconnect pauses
+`Time<Virtual>` and reconnecting does not resume it; the game must call
+`DisconnectLatch::resume` (usually from its pause menu). Enable it only where
+a resume path exists, or the clock stays frozen.
 
-Enable it only on screens that own a resume path, for example:
+- Whole game has a pause screen: `KitInputPlugin { pause_on_disconnect: true, ..default() }`.
+  `freeze_time` (default `true`) is also a plugin field.
+- Only some screens can resume (relic-seeker battle): leave the plugin
+  default, set `latch.pause_on_disconnect = true` on `OnEnter`, and on
+  `OnExit` set it back to `false` and call `latch.resume(&mut time)`.
+- A `DisconnectLatch` inserted before the plugin is kept as is.
 
-- `OnEnter(Battle)`: `latch.pause_on_disconnect = true`.
-- `OnExit(Battle)`: `latch.pause_on_disconnect = false`, then
-  `latch.resume(&mut time)` so a pause taken in battle does not leak out.
-
-Set `pause_on_disconnect = false` at startup if the game has no pause screen
-at all; the recentre gate after reconnect still works. (Reported by
-relic-seeker #34.)
+Reported by relic-seeker #34 and ride-ready #126.
 
 ## Install
 
