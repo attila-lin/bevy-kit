@@ -7,6 +7,11 @@ private game repos; public relic-seeker 404). A missing official
 `RequestScmConnect` tool means those remotes stay blocked; local checkouts on
 this shared machine were read only.
 
+Update 2026-11-10: the three extracts below read product code with `gh`
+(authenticated as the owner) and local clones at cyber `origin/master`
+`8a70069`, relic-seeker `origin/main` `c5014a1`, ride-ready `origin/main`
+`b6e2be4`. Product trees were read only.
+
 | Repo | Readable source | Access gap |
 | --- | --- | --- |
 | cyber-xiuxian-factory | local `8a117f6` (through PR `#113`) | no live GitHub API; handbook cites gamepad reconnect `#117`, which is **not** in this tree |
@@ -24,12 +29,41 @@ points, pins, and consumer upgrade status.
 Lighting (`bevy_kit_lighting`) stays as the earlier designated first crate.
 It still has one intended consumer and is not claimed as a multi-game extract.
 
+## Extracted: `bevy_kit_input`
+
+| Mechanic | Product evidence |
+| --- | --- |
+| Ownership stack, modal close arms a release gate | relic-seeker #18 `input_ownership.rs` + `focus.rs` |
+| Release gate snapshots before observing release (same-frame tap) | relic-seeker #22 `gate_actions` |
+| Disconnect pauses and freezes the clock; resume does not catch up | relic-seeker #22 `battle.rs` (HP 300 -> 278 from replayed wall time) |
+| Neutral pad (no button, sticks in dead zone) before input after reconnect | cyber #117 `controller/runtime.rs` `armed`; relic-seeker #18 `require_fresh_action` |
+| Swallow input on return from settings | cyber #117 |
+| Drop player input while loading | ride-ready #120 `startup.rs` `input_allowed` |
+
+Stays local: bindings and chords, rebind UI, navigation targets, pause UI,
+cyber's virtual-keyboard bridge, relic `FocusKind` values.
+
+## Extracted: `bevy_kit_save`
+
+Intersection of cyber #102/#125 (`save.rs`, `save_backup.rs`) and relic-seeker
+#4/#20 (`relic_save` `atomic.rs`, `migrate.rs`): sibling temp + fsync +
+rename, bounded read with `Missing`, schema peek + per-version decode hook +
+future-schema rejection, and recovery (error like relic; quarantine and
+`.bak` restore like cyber). Serializers, schema structs, content-version
+rules, profile locks, and legacy import stay in the products.
+
+## Extracted: `bevy_kit_pixel_normals`
+
+Port of Pixel Art Lighter v3.6.0 (MIT, Red Hat Sprite). One planned consumer
+(relic-seeker 3D pixel planes); approved by the owner on 2026-11-10 as a tool
+crate, not a multi-game extract. Byte-identical to the upstream JavaScript on
+80 golden cases.
+
 ## Compared, not extracted
 
 | Candidate | Evidence | Why it stays out |
 | --- | --- | --- |
 | Settings / preferences persistence | g00 `apps/game/src/settings/store.rs` (JSON + `G00_SETTINGS_PATH`, language/quality); ride-ready `preferences.rs` (riders, devices, FTP, locale) | same "write JSON somewhere" shape, different schemas and first-launch rules; not a stable shared contract yet |
-| Gamepad reconnect neutral gate | handbook records cyber `#117` | not present in readable cyber tree `8a117f6`; no second readable implementation |
 | BSN reusable UI constructors | relic-seeker explore preview uses `bsn!`; lighting example uses `bsn!` | no second product UI kit to merge; cyber BSN tickets are excluded |
 | Loading / cleanup protocol | cyber uses project loading phases and `bevy_asset_loader` | not matched in the other readable trees as a shared protocol |
 | i18n | ride-ready Fluent, g00 custom catalogs, cyber custom ftl | handbook already says do not extract |
@@ -60,3 +94,4 @@ Current consumer pins:
 | --- | --- | --- |
 | ride-ready | `#124` merge `b6e2be4`, rev `7697bcbd16dc53e86be13d1bc932b7c3b5a35674` | adopted; optional later bump for `HiddenFpsOverlay::flags` |
 | cyber / g00 / relic-seeker | none | still private copy or not integrated |
+| `bevy_kit_input` / `bevy_kit_save` / `bevy_kit_pixel_normals` | none yet | draft PR; pin the merge SHA after merge. Library fixed is not consumer adopted |

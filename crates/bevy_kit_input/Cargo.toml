@@ -1,0 +1,18 @@
+[package]
+name = "bevy_kit_input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Shared Bevy 0.20 input ownership, release gate, disconnect latch, and loading sink"
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = [
+    "async_executor",
+    "std",
+    "gamepad",
+    "keyboard",
+    "mouse",
+] }

@@ -1,0 +1,33 @@
+bevy_kit_pixel_normals contains a Rust port of the texture generation code of
+Pixel Art Lighter v3.6.0 (https://www.moonfell-rpg.com/pixel-lighter).
+There is no upstream git repository; the published page is the source.
+Pinned page.html sha256:
+060561405f0a3e0604956a1e1b8dc82f5ae4e04378f67a71c459c2183bd89c11
+
+tests/reference/processor.js is an unmodified excerpt of that page's script
+(generateTexture and helpers) plus a license header comment and a module.exports line, used only as the
+golden reference in tests.
+
+Upstream license:
+
+MIT License
+
+Copyright (c) 2026 Red Hat Sprite
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,6 +1,12 @@
 [workspace]
 resolver = "3"
-members = ["crates/bevy_kit_lighting", "crates/bevy_kit_debug"]
+members = [
+    "crates/bevy_kit_lighting",
+    "crates/bevy_kit_debug",
+    "crates/bevy_kit_input",
+    "crates/bevy_kit_save",
+    "crates/bevy_kit_pixel_normals",
+]
 
 [workspace.package]
 edition = "2024"

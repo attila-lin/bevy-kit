@@ -14,6 +14,19 @@ Current crates:
   inspector input gate, and hidden FPS overlay state. Extracted from two
   readable implementations (cyber-xiuxian-factory and ride-ready). See
   `crates/bevy_kit_debug/README.md` and `docs/commonality.md`.
+- `bevy_kit_input`: input ownership stack, release gate, gamepad disconnect
+  latch (pause + frozen virtual time + recentre), loading sink, and fake
+  gamepad test fixtures. Extracted from cyber-xiuxian-factory #117,
+  relic-seeker #18/#22, and ride-ready #120.
+- `bevy_kit_save` (no Bevy dependency): atomic write, versioned migration
+  hook, corrupt-save recovery policy. Extracted from cyber-xiuxian-factory
+  #102/#125 and relic-seeker #4/#20.
+- `bevy_kit_pixel_normals` (no Bevy dependency): byte-identical port of the
+  Pixel Art Lighter v3.6.0 normal map / light mask generator (MIT, Red Hat
+  Sprite), with an optional batch PNG CLI.
+
+New crates are not usable until their PR is merged; consumers then pin the
+merge SHA as `rev` (see each crate README).
 
 This repository does not choose a consumer product's renderer. A title-screen
 `Camera2d` is not a world-rendering decision.
@@ -27,6 +40,13 @@ This repository does not choose a consumer product's renderer. A title-screen
 - `bevy_kit_debug` owns the shared debug switch and input gate. Callers add
   `KitDiagnosticsPlugin` and `DebugInputGate` instead of copying
   `debug_tools.rs` or `runtime_diagnostics.rs`.
+
+- `bevy_kit_input` owns *who* gets input and *when* it is swallowed. Key
+  bindings, focus targets, and widgets stay in each game.
+- `bevy_kit_save` owns how bytes reach disk and how old / corrupt files are
+  handled. Serializers and schema structs stay in each game.
+- `bevy_kit_pixel_normals` generates textures offline or at load time. The
+  light mask has no `StandardMaterial` slot and no shader ships here.
 
 `bevy_kit_lighting` does **not** depend on `bevy_light_2d` or `bevy_sprite3d`,
 and it does not ship a second 2D lighting backend.
@@ -161,6 +181,9 @@ CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_debug
 CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_lighting --example lit_pixel_room --features example_3d
 CARGO_BUILD_JOBS=2 cargo run -p bevy_kit_debug --example debug_install
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_input
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_save
+CARGO_BUILD_JOBS=2 cargo test -p bevy_kit_pixel_normals
 ```
 
 The example tests check top-to-bottom pixel rows (head, tunic, feet) and
@@ -179,4 +202,6 @@ example alone is not visual QA.
 
 ## License
 
-MIT OR Apache-2.0
+MIT OR Apache-2.0. `bevy_kit_pixel_normals` contains code ported from
+Pixel Art Lighter, Copyright (c) 2026 Red Hat Sprite, MIT License; see
+`crates/bevy_kit_pixel_normals/NOTICE`.

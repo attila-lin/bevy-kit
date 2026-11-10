@@ -59,3 +59,17 @@
   and pin SHAs; do not modify product repositories from kit work.
 - Do not extract i18n, gameplay tick/economy/sync, or a pattern seen in only
   one readable project.
+
+## Input, save, pixel normals
+- `bevy_kit_input` owns input ownership, the release gate, the disconnect
+  latch, and the loading sink. Do not add key bindings, focus targets, or UI
+  widgets here. The release gate snapshots before observing release; keep the
+  same-frame tap regression test.
+- The disconnect latch freezes `Time<Virtual>`. Never "fix" resume by
+  replaying elapsed wall time.
+- `bevy_kit_save` and `bevy_kit_pixel_normals` must not depend on Bevy.
+  `bevy_kit_save` stays format-agnostic: no serde, RON, or JSON.
+- `bevy_kit_pixel_normals` output must stay byte-identical to
+  `tests/reference/processor.js`. Keep `f32` where the JavaScript uses
+  `Float32Array` and keep the upstream MIT notice (Red Hat Sprite) in
+  `NOTICE` and ported files. Do not add a light-mask shader without an ask.
