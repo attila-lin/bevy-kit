@@ -51,7 +51,8 @@ dependency is only pulled in by the `cli` feature.
    `bevy_mikktspace`, included by the `3d` profile). Without tangents the
    quad renders flat.
 2. Load the normal map linear:
-   `asset_server.load_with_settings(path, |s: &mut ImageLoaderSettings| s.is_srgb = false)`.
+   `asset_server.load_builder().with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = false).load(path)`.
+   (Bevy 0.20.1 has no `AssetServer::load_with_settings`.)
    For procedural `Image`s use `Rgba8Unorm`, not `Rgba8UnormSrgb`.
 3. Nearest sampling, like the albedo, so facets stay crisp.
 4. `StandardMaterial { normal_map_texture: Some(handle), flip_normal_map_y: false, .. }`.
