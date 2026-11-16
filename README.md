@@ -25,6 +25,11 @@ Current crates:
   Pixel Art Lighter v3.6.0 normal map / light mask generator (MIT, Red Hat
   Sprite), with an optional batch PNG CLI.
 
+Offline tools live under `tools/`. `subset_cjk_fonts.py` is a parameterized
+CJK font subsetter (l10n codepoints plus ASCII). It is not usable in a
+product repo until this change is merged and that repo pins the revision
+and keeps its own config. This repository does not bundle Noto CJK.
+
 New crates are not usable until their PR is merged; consumers then pin the
 merge SHA as `rev` (see each crate README).
 
@@ -199,6 +204,20 @@ screenshot-and-exit system; it was inspected separately from the unit tests.
 Not verified: Steam Deck performance or consumer-game visual quality.
 Low-resolution offscreen upscale remains deferred. Compiling or starting the
 example alone is not visual QA.
+
+## Tools
+
+`tools/subset_cjk_fonts.py` subsets a consumer-provided font by the
+codepoints in that repo's l10n inputs, plus printable ASCII. Paths,
+locale lists, and sha256 pins stay in a JSON config or a thin wrapper in
+the product repo. See `tools/README.md` for adoption, the shared
+algorithm, and documented divergences between relic-seeker and wujindian.
+
+```sh
+pip install -r tools/requirements.txt
+python tools/subset_cjk_fonts.py --config path/to/font-subset.json --root .
+python -m unittest discover -s tools/tests -v
+```
 
 ## License
 

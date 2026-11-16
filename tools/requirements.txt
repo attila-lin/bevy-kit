@@ -1,0 +1,4 @@
+# Version recorded in relic-seeker tools/subset-fonts.py. wujindian does not
+# pin a fontTools version. Install this file before running the subsetter or
+# its tests:  pip install -r tools/requirements.txt
+fonttools==4.68.0

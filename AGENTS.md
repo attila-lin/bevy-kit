@@ -32,8 +32,13 @@
   targets.
 
 ## Source and releases
-- Keep Rust sources, examples, and repo rule files in ASCII. Do not add CJK
-  natural language to source.
+- Keep Rust sources, examples, repo rule files, and files under `tools/`
+  in ASCII. Do not add CJK natural language to source. Tests that must
+  mention a non-ASCII codepoint should use `\u` escapes.
+- Offline tools live under `tools/`. `subset_cjk_fonts.py` is the shared
+  CJK font subsetter. Do not copy it into a game as a new fork; consumers
+  pin a revision and keep their own config. Do not add Noto CJK font
+  files to this repository.
 - Do not add GitHub Actions workflows unless explicitly asked.
 - Do not publish crates to crates.io and do not create releases or tags unless
   explicitly asked.
