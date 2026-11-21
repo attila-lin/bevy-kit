@@ -114,3 +114,10 @@ commit a CJK font.
 pip install -r tools/requirements.txt
 python -m unittest discover -s tools/tests -v
 ```
+
+## Desktop window icons
+
+The window-icon packager lives in `crates/bevy_kit_window` as
+`package_app_icons`. See `crates/bevy_kit_window/README.md`. It is not a
+fork of a product script; consumers pin this repository and keep their own
+artwork and application IDs.

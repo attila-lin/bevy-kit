@@ -24,11 +24,20 @@ Current crates:
 - `bevy_kit_pixel_normals` (no Bevy dependency): byte-identical port of the
   Pixel Art Lighter v3.6.0 normal map / light mask generator (MIT, Red Hat
   Sprite), with an optional batch PNG CLI.
+- `bevy_kit_window`: desktop window icons and platform window identity for
+  Bevy 0.20.1. Windows title-bar/taskbar icons, X11 runtime icons, `Window.name`
+  helpers, and packing for ICO / macOS iconset / Linux hicolor + `.desktop`.
+  Product artwork and bundle IDs stay in each game. See
+  `crates/bevy_kit_window/README.md`.
 
 Offline tools live under `tools/`. `subset_cjk_fonts.py` is a parameterized
 CJK font subsetter (l10n codepoints plus ASCII). It is not usable in a
 product repo until this change is merged and that repo pins the revision
 and keeps its own config. This repository does not bundle Noto CJK.
+
+`cargo run -p bevy_kit_window --bin package_app_icons` derives desktop icon
+files from a materialized RGB or RGBA PNG. It rejects Git LFS pointers and
+does not compile `.icns` except on macOS with `--compile-icns`.
 
 New crates are not usable until their PR is merged; consumers then pin the
 merge SHA as `rev` (see each crate README).
@@ -52,6 +61,10 @@ This repository does not choose a consumer product's renderer. A title-screen
   handled. Serializers and schema structs stay in each game.
 - `bevy_kit_pixel_normals` generates textures offline or at load time. The
   light mask has no `StandardMaterial` slot and no shader ships here.
+- `bevy_kit_window` applies native window icons after `WindowCreated` and
+  derives platform icon files from a square PNG. It does not ship artwork,
+  compile PE resources, sign macOS apps, or set AppUserModelIDs unless a
+  product calls the explicit helper before any window is created.
 
 `bevy_kit_lighting` does **not** depend on `bevy_light_2d` or `bevy_sprite3d`,
 and it does not ship a second 2D lighting backend.

@@ -6,6 +6,7 @@ members = [
     "crates/bevy_kit_input",
     "crates/bevy_kit_save",
     "crates/bevy_kit_pixel_normals",
+    "crates/bevy_kit_window",
 ]
 
 [workspace.package]

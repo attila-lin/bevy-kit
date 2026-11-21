@@ -78,3 +78,17 @@
   `tests/reference/processor.js`. Keep `f32` where the JavaScript uses
   `Float32Array` and keep the upstream MIT notice (Red Hat Sprite) in
   `NOTICE` and ported files. Do not add a light-mask shader without an ask.
+
+## Window icons
+- `bevy_kit_window` owns desktop window-icon application and packing helpers.
+  Do not copy ride-ready or relic-seeker icon glue back into a game once that
+  game pins this crate. Product artwork, bundle IDs, AppUserModelIDs, and
+  signing stay in the product.
+- Set `Window.name` before the window is created. Do not claim that changing
+  it at runtime works. Do not treat `set_window_icon` as a macOS Dock icon or
+  a Wayland taskbar icon.
+- Accept RGB and RGBA PNG masters. Reject Git LFS pointers. Do not add a PE
+  writer; products compile `app.rc` with `embed-resource`.
+- `set_process_app_user_model_id` is explicit and optional. The plugin must
+  not call it. First period is desktop only; do not add iOS packaging here.
+- Linux format tests are not Windows, macOS, or Wayland compositor proof.

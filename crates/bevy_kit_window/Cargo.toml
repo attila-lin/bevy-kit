@@ -1,0 +1,30 @@
+[package]
+name = "bevy_kit_window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Shared Bevy 0.20 desktop window icons and platform window identity helpers"
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = [
+    "async_executor",
+    "bevy_window",
+    "bevy_winit",
+    "std",
+    "x11",
+] }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "=0.62.2", default-features = false, features = ["Win32_UI_Shell"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "package_app_icons"
+path = "src/bin/package_app_icons.rs"
