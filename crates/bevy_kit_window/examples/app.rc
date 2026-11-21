@@ -1,0 +1,2 @@
+// Keep resource 1 in sync with WindowIconPlugin::windows_resource(1).
+1 ICON "AppIcon.ico"

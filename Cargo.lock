@@ -1202,6 +1202,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_kit_window"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "image",
+ "tempfile",
+ "windows",
+ "winit",
+]
+
+[[package]]
 name = "bevy_light"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
